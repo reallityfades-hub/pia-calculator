@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>2027 Social Security PIA &amp; Family Maximum Calculator</title>
+  <title>2027 Social Security PIA, Family Maximum &amp; Dual Entitlement Calculator</title>
   <style>
     :root {
       --primary: #1e40af;
@@ -57,6 +57,7 @@
       border: 1px solid var(--border);
       border-radius: 8px;
       font-size: 0.95rem;
+      background: #fff;
     }
     .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
     button {
@@ -85,6 +86,15 @@
     .stat-label { font-size: 0.82rem; color: var(--muted); font-weight: 600; }
     .stat-value { font-size: 1.45rem; font-weight: 700; color: var(--primary); margin-top: 4px; }
     .stat-value.green { color: var(--success); }
+    .note-banner {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #92400e;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.86rem;
+      margin-top: 12px;
+    }
     table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
     th, td { padding: 8px; border-bottom: 1px solid #e2e8f0; text-align: left; }
     th { background: #f1f5f9; font-weight: 700; }
@@ -139,8 +149,8 @@
 <body>
 <div class="container">
   <header>
-    <h1>2027 Social Security PIA &amp; Family Maximum Calculator</h1>
-    <p class="subtitle">Standalone Primary Insurance Amount (PIA) &amp; Maximum Family Benefit Estimator (2027 Bend Points: $1,340 &amp; $8,077)</p>
+    <h1>2027 Social Security PIA, Family Maximum &amp; Dual Entitlement Calculator</h1>
+    <p class="subtitle">Standalone Primary Insurance Amount (PIA), Maximum Family Benefit &amp; Dual Entitlement Estimator (2027 Bend Points: $1,340 &amp; $8,077)</p>
   </header>
 
   <section class="card">
@@ -223,10 +233,66 @@
     </table>
   </section>
 
+  <section class="card">
+    <h2>4. Dual Entitlement Situation (Spousal or Survivor on Worker's Record)</h2>
+    <div class="grid">
+      <div>
+        <label for="dualRole">Auxiliary Entitlement Type</label>
+        <select id="dualRole" onchange="calcPIA()">
+          <option value="spouse">Spousal Benefit (Up to 50% of Worker's PIA)</option>
+          <option value="survivor">Survivor Benefit (Up to 100% of Worker's PIA)</option>
+        </select>
+        <div class="help">Compared against the beneficiary's own PIA before early-claim reduction</div>
+      </div>
+      <div>
+        <label for="auxOwnPia">Beneficiary's Own Monthly PIA ($)</label>
+        <input type="number" id="auxOwnPia" value="900" min="0" step="10" oninput="calcPIA()" />
+        <div class="help">Set to $0 if the spouse/survivor has no benefit on their own record</div>
+      </div>
+      <div>
+        <label for="auxClaimMonthsEarly">Months Claimed Before Full Retirement Age (FRA)</label>
+        <input type="number" id="auxClaimMonthsEarly" value="0" min="0" max="84" step="1" oninput="calcPIA()" />
+        <div class="help" id="auxEarlyHelp">Spousal: up to 60 mos early | Survivor: up to 84 mos early (age 60 vs. 67)</div>
+      </div>
+      <div>
+        <label for="otherAuxTotal">Other Family Benefits Already Paid ($/mo)</label>
+        <input type="number" id="otherAuxTotal" value="0" min="0" step="10" oninput="calcPIA()" />
+        <div class="help">Other auxiliary benefits drawn on the worker's record (excluding worker's own PIA)</div>
+      </div>
+    </div>
+
+    <div class="results-grid" style="margin-top: 16px;">
+      <div class="stat-box">
+        <div class="stat-label">Beneficiary's Own Benefit</div>
+        <div class="stat-value" id="resOwnBenefit">$0.00</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Dual Excess Benefit (Paid on Worker Record)</div>
+        <div class="stat-value green" id="resDualExcess">$0.00</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Combined Monthly Check (Own + Dual Excess)</div>
+        <div class="stat-value" id="resDualCombined">$0.00</div>
+      </div>
+    </div>
+
+    <table class="summary-table">
+      <tr><td>Unreduced Auxiliary Share (50% Spousal / 100% Survivor of Worker PIA)</td><td id="rowAuxBase">$0.00</td></tr>
+      <tr><td>Excess Over Beneficiary's Own PIA (Before Early-Claim Reduction)</td><td id="rowRawExcess">$0.00</td></tr>
+      <tr><td>Early-Claim Reduction Factor Applied to Excess</td><td id="rowAuxFactor">100.00%</td></tr>
+      <tr><td>Remaining Family Maximum Pool Above Worker's PIA</td><td id="rowFamPool">$0.00</td></tr>
+      <tr class="total-row"><td>Net Combined Monthly Benefit (After Family Max Cap)</td><td id="rowDualFinal">$0.00</td></tr>
+    </table>
+
+    <div class="note-banner" id="dualNote">
+      Dual entitlement pays the beneficiary's own benefit first, then adds any higher spousal or survivor excess on the worker's record. If the beneficiary's own PIA already equals or exceeds the worker's auxiliary rate, the dual excess is $0.00.
+    </div>
+  </section>
+
   <footer>
     <div>These calculators are completely free to use. If they helped you navigate Social Security rules, optional tips are always appreciated to help keep these tools updated.</div>
     <a class="kofi-btn" href="https://ko-fi.com/perfectfifths" target="_blank" rel="noopener">☕ Support on Ko-fi (Optional)</a>
-    <div class="disclaimer">Educational estimate based on official SSA bend points and indexing formulas (20 CFR 404.210–404.212 &amp; 404.403). Disability family maximum is capped at the lesser of 85% of AIME (not below 100% of PIA) or 150% of PIA.</div>
+    <div class="disclaimer">Educational estimate based on official SSA bend points, indexing formulas, family maximum rules, and dual entitlement offset rules (20 CFR 404.210–404.212, 404.338, 404.403).</div>
   </footer>
 </div>
 
@@ -262,6 +328,20 @@
 
   function floorDime(n) {
     return Math.floor(n * 10 + 1e-9) / 10;
+  }
+
+  function getSpousalReductionFactor(monthsEarly) {
+    const m = Math.max(0, Math.min(60, monthsEarly));
+    const first36 = Math.min(36, m);
+    const over36 = Math.max(0, m - 36);
+    return 1 - (first36 * (25 / 3600) + over36 * (5 / 1200));
+  }
+
+  function getSurvivorReductionFactor(monthsEarly, fraMonths = 804) {
+    // 28.5% reduction max over 84 months (age 60 to 67)
+    const m = Math.max(0, Math.min(84, monthsEarly));
+    const maxMonths = Math.max(1, fraMonths - 720);
+    return 1 - 0.285 * (m / maxMonths);
   }
 
   function getYearsRange() {
@@ -322,7 +402,6 @@
     const { birthYear, eligYear, startYear, endYear } = getYearsRange();
     const childDrop = Math.min(3, Math.max(0, parseInt(document.getElementById("childCareDrop").value, 10) || 0));
 
-    // Indexing base year is 2 years prior to eligibility year (e.g., 2025 AWI for 2027 eligibility)
     const indexBaseYear = Math.min(2025, Math.max(1985, eligYear - 2));
     const baseAwi = AWI[indexBaseYear] || 72800.33;
 
@@ -357,7 +436,6 @@
       rows.push({ year: y, raw, factor, indexed });
     }
 
-    // Rank years by indexed earnings descending to identify top computation years
     const ranked = [...rows].sort((a, b) => b.indexed - a.indexed || b.year - a.year);
     const includedSet = new Set(ranked.slice(0, compYears).map(r => r.year));
 
@@ -375,12 +453,10 @@
 
     let famMax = 0;
     if (type === "ssdi") {
-      // SSDI Disability Family Maximum: lesser of 85% of AIME (not below 100% of PIA) or 150% of PIA
       const eightyFiveAime = 0.85 * aime;
       const oneFiftyPia = 1.50 * pia;
       famMax = floorDime(Math.min(oneFiftyPia, Math.max(pia, eightyFiveAime)));
     } else {
-      // Retirement / Survivor Family Maximum formula
       const f1 = 1.50 * Math.min(pia, fbp1);
       const f2 = 2.72 * Math.max(0, Math.min(pia, fbp2) - fbp1);
       const f3 = 1.34 * Math.max(0, Math.min(pia, fbp3) - fbp2);
@@ -388,7 +464,24 @@
       famMax = floorDime(f1 + f2 + f3 + f4);
     }
 
-    // Render table
+    // Dual Entitlement calculation
+    const dualRole = document.getElementById("dualRole").value;
+    const auxOwnPia = Math.max(0, parseFloat(document.getElementById("auxOwnPia").value) || 0);
+    const monthsEarly = Math.max(0, parseInt(document.getElementById("auxClaimMonthsEarly").value, 10) || 0);
+    const otherAuxTotal = Math.max(0, parseFloat(document.getElementById("otherAuxTotal").value) || 0);
+
+    const auxShareRatio = dualRole === "survivor" ? 1.0 : 0.5;
+    const auxBase = floorDime(pia * auxShareRatio);
+    const rawExcess = Math.max(0, auxBase - auxOwnPia);
+    const auxFactor = dualRole === "survivor"
+      ? getSurvivorReductionFactor(monthsEarly)
+      : getSpousalReductionFactor(monthsEarly);
+
+    const reducedExcess = floorDime(rawExcess * auxFactor);
+    const famPoolAvailable = Math.max(0, famMax - pia - otherAuxTotal);
+    const paidDualExcess = floorDime(Math.min(reducedExcess, famPoolAvailable));
+    const combinedBenefit = floorDime(auxOwnPia + paidDualExcess);
+
     const tbody = document.getElementById("earningsBody");
     tbody.innerHTML = "";
     rows.forEach(r => {
@@ -415,6 +508,25 @@
     document.getElementById("rowBp3").textContent = fmt(part3);
     document.getElementById("rowPia").textContent = fmt(pia);
     document.getElementById("rowFamMax").textContent = fmt(famMax);
+
+    document.getElementById("resOwnBenefit").textContent = fmt(auxOwnPia);
+    document.getElementById("resDualExcess").textContent = fmt(paidDualExcess);
+    document.getElementById("resDualCombined").textContent = fmt(combinedBenefit);
+
+    document.getElementById("rowAuxBase").textContent = fmt(auxBase);
+    document.getElementById("rowRawExcess").textContent = fmt(rawExcess);
+    document.getElementById("rowAuxFactor").textContent = `${(auxFactor * 100).toFixed(2)}%`;
+    document.getElementById("rowFamPool").textContent = fmt(famPoolAvailable);
+    document.getElementById("rowDualFinal").textContent = fmt(combinedBenefit);
+
+    const noteEl = document.getElementById("dualNote");
+    if (rawExcess <= 0 && auxOwnPia > 0) {
+      noteEl.textContent = `No dual entitlement top-up: Beneficiary's own PIA (${fmt(auxOwnPia)}) already meets or exceeds the ${dualRole} base rate (${fmt(auxBase)}).`;
+    } else if (reducedExcess > paidDualExcess) {
+      noteEl.textContent = `Family maximum cap applied: Reduced excess was ${fmt(reducedExcess)}, but only ${fmt(famPoolAvailable)} remained in the family maximum pool after the worker's PIA and other auxiliary benefits.`;
+    } else {
+      noteEl.textContent = `Dual entitlement paid: Beneficiary receives ${fmt(auxOwnPia)} on their own record plus ${fmt(paidDualExcess)} in ${dualRole} excess on the worker's record = ${fmt(combinedBenefit)}/month.`;
+    }
   }
 
   loadSampleEarnings();
