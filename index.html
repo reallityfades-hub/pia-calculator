@@ -120,13 +120,10 @@
     td input.earning-input { width: 125px; padding: 0.35rem 0.5rem; font-size: 0.88rem; }
     .badge { display: inline-block; padding: 0.2rem 0.55rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
     .badge-twp { background: #dbeafe; color: #1e40af; }
-    .badge-ok { background: #dcfce7; color: #166534; }
-    .badge-no { background: #fee2e2; color: #991b1b; }
     .badge-dropped { display: inline-block; background: var(--warn-bg); color: var(--warn-text); font-weight: 700; font-size: 0.75rem; padding: 0.2rem 0.55rem; border-radius: 6px; }
     .badge-used { display: inline-block; background: var(--success-bg); color: var(--success); font-weight: 700; font-size: 0.75rem; padding: 0.2rem 0.55rem; border-radius: 6px; }
     .status-box { border-radius: 8px; padding: 1rem; border: 1px solid var(--border-light); background: #f8fafc; }
     .status-box.met { background: var(--success-bg); border-color: #a7f3d0; color: #065f46; }
-    .status-box.not-met { background: var(--danger-bg); border-color: #fecaca; color: #991b1b; }
     .status-box .title { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
     .status-box .value { font-size: 1.25rem; font-weight: 800; margin: 0.2rem 0; }
     .status-box .detail { font-size: 0.84rem; }
@@ -145,7 +142,7 @@
       <div class="grid-3">
         <div>
           <label for="dobInput">Date of Birth</label>
-          <input type="date" id="dobInput" value="1984-08-16" />
+          <input type="date" id="dobInput" value="1984-11-08" />
           <span class="hint" id="dobHint">Age at onset / benchmark updates automatically</span>
         </div>
         <div>
@@ -193,11 +190,12 @@
           <select id="yearPoolMode">
             <option value="all" selected>All Entered Work Years (AnyPIA Non-Freeze High-N)</option>
             <option value="preBenchmark">Years Before Benchmark Year Only (Pre-Onset Standard)</option>
+            <option value="aero">AnyPIA-Style Sequential AERO Recomputation (+$1 Rule + COLAs)</option>
           </select>
           <span class="hint" id="yearPoolHint">Currently ranking all entered years, including post-benchmark years if higher.</span>
         </div>
         <div>
-          <label for="tableCoverageNote">Lookup Table Coverage</label>
+          <label>Lookup Table Coverage</label>
           <div class="helper-box" style="padding: 0.5rem 0.75rem; font-size: 0.78rem;">
             <strong>AWI:</strong> 1951–2025 &nbsp;|&nbsp; <strong>Bend Points:</strong> 1979–2027<br />
             <strong>QC Cost:</strong> 1990–2027 &nbsp;|&nbsp; <strong>COLAs:</strong> 2010–2027
@@ -218,11 +216,11 @@
       <div class="grid-3">
         <div>
           <label for="addYear">Calendar Year</label>
-          <input type="number" id="addYear" value="2006" min="1951" max="2040" />
+          <input type="number" id="addYear" value="2003" min="1951" max="2040" />
         </div>
         <div>
           <label for="addEarnings">Annual Covered Earnings ($)</label>
-          <input type="text" inputmode="decimal" id="addEarnings" value="11736" />
+          <input type="text" inputmode="decimal" id="addEarnings" value="674" />
         </div>
         <div style="display: flex; align-items: flex-end;">
           <button type="button" id="btnAddYear" class="btn btn-primary" style="width: 100%;">+ Add / Update Year</button>
@@ -232,8 +230,8 @@
       <div id="workFeedback" class="feedback-msg" role="status" aria-live="polite"></div>
 
       <div class="btn-row">
-        <button type="button" id="btnPreset978" class="btn btn-primary">Preset: AIME $978 &rarr; PIA $744.40 (2009)</button>
-        <button type="button" id="btnPresetSample" class="btn btn-secondary">Preset: 2003–2008 Sample</button>
+        <button type="button" id="btnPresetFull" class="btn btn-primary">Preset: Full 2003–2024 AnyPIA Record</button>
+        <button type="button" id="btnPreset978" class="btn btn-secondary">Preset: AIME $978 &rarr; PIA $744.40 (2009)</button>
         <button type="button" id="btnClearYears" class="btn btn-secondary">Clear All Years</button>
       </div>
 
@@ -296,6 +294,14 @@
           </label>
           <input type="month" id="colaThroughMonth" value="2026-12" style="width: auto; padding: 0.25rem 0.45rem; font-size: 0.84rem;" />
         </div>
+      <div id="aeroMatchBox" style="margin-top: 0.9rem; padding-top: 0.85rem; border-top: 1px dashed #a7f3d0; font-size: 0.85rem; color: #065f46;">
+        <label for="anypiaTargetInput" style="display:inline-block; margin-right:0.5rem; color:#065f46;">
+          Match AnyPIA PIA ($):
+        </label>
+        <input type="number" id="anypiaTargetInput" step="0.10" placeholder="e.g. 744.40" style="width: 130px; display: inline-block; padding: 0.25rem 0.45rem; font-size: 0.85rem;" />
+        <span id="anypiaMatchStatus" style="margin-left: 0.5rem; font-weight: 700;"></span>
+      </div>
+
       </div>
     </div>
 
@@ -386,12 +392,33 @@
     const Q_STARTS = ["Jan 1", "Apr 1", "Jul 1", "Oct 1"];
     const Q_ENDS = ["Mar 31", "Jun 30", "Sep 30", "Dec 31"];
 
-    // Default gives 2006–2008 indexed earnings totaling 35,208.00 -> AIME = 978 -> 2009 PIA = $744.40 -> Benefit = $744.00
-    let earningsList = [
-      { year: 2006, amount: 10739.17 },
-      { year: 2007, amount: 11736.00 },
-      { year: 2008, amount: 12245.47 }
+    const FULL_2003_2024 = [
+      { year: 2003, amount: 674 },
+      { year: 2004, amount: 528 },
+      { year: 2005, amount: 10427 },
+      { year: 2006, amount: 8501 },
+      { year: 2007, amount: 7167 },
+      { year: 2008, amount: 6438 },
+      { year: 2009, amount: 436 },
+      { year: 2010, amount: 0 },
+      { year: 2011, amount: 0 },
+      { year: 2012, amount: 69 },
+      { year: 2013, amount: 0 },
+      { year: 2014, amount: 0 },
+      { year: 2015, amount: 0 },
+      { year: 2016, amount: 0 },
+      { year: 2017, amount: 0 },
+      { year: 2018, amount: 4030 },
+      { year: 2019, amount: 12923 },
+      { year: 2020, amount: 8827 },
+      { year: 2021, amount: 8319 },
+      { year: 2022, amount: 10195 },
+      { year: 2023, amount: 6840 },
+      { year: 2024, amount: 10887 },
+      { year: 2025, amount: 0 }
     ];
+
+    let earningsList = FULL_2003_2024.map(x => ({ ...x }));
 
     function qcCostFor(y) {
       if (Object.prototype.hasOwnProperty.call(QC_COST, y)) return QC_COST[y];
@@ -485,38 +512,32 @@
       recalc();
     }
 
+    function applyPresetFull() {
+      document.getElementById("dobInput").value = "1984-11-08";
+      document.getElementById("onsetInput").value = "2009-04-30";
+      document.getElementById("compType").value = "ssdi";
+      document.getElementById("cdyInput").value = "0";
+      document.getElementById("capMode").value = "uncapped";
+      document.getElementById("yearPoolMode").value = "all";
+      document.getElementById("chkCola").checked = false;
+      earningsList = FULL_2003_2024.map(x => ({ ...x }));
+      setMsg("Loaded full 2003–2024 earnings record (top 3: 2005, 2019, 2024 → AIME $978, 2009 PIA $744.40).", false);
+      recalc();
+    }
+
     function applyPreset978() {
-      document.getElementById("dobInput").value = "1984-08-16";
+      document.getElementById("dobInput").value = "1984-11-08";
       document.getElementById("onsetInput").value = "2009-04-30";
       document.getElementById("compType").value = "ssdi";
       document.getElementById("cdyInput").value = "0";
       document.getElementById("capMode").value = "uncapped";
       document.getElementById("chkCola").checked = false;
       earningsList = [
-        { year: 2006, amount: 11226.53 },
+        { year: 2006, amount: 10739.17 },
         { year: 2007, amount: 11736.00 },
         { year: 2008, amount: 12245.47 }
       ];
       setMsg("Loaded AnyPIA preset: DOB 08/16/1984, Onset 04/30/2009, AIME $978, 2009 PIA $744.40, Benefit $744.00.", false);
-      recalc();
-    }
-
-    function applyPreset2003To2008() {
-      document.getElementById("dobInput").value = "1984-08-16";
-      document.getElementById("onsetInput").value = "2009-04-30";
-      document.getElementById("compType").value = "ssdi";
-      document.getElementById("cdyInput").value = "0";
-      document.getElementById("capMode").value = "uncapped";
-      document.getElementById("chkCola").checked = false;
-      earningsList = [
-        { year: 2003, amount: 674 },
-        { year: 2004, amount: 528 },
-        { year: 2005, amount: 4200 },
-        { year: 2006, amount: 14500 },
-        { year: 2007, amount: 18200 },
-        { year: 2008, amount: 21400 }
-      ];
-      setMsg("Loaded 2003–2008 earnings sample.", false);
       recalc();
     }
 
@@ -526,8 +547,62 @@
       recalc();
     }
 
+    
+    function calcSequentialAero(rows, compType, birthYear, onsetYear, benchmarkYear, indexYear, indexAwi, elapsedYears, totalDropouts, applyCola, colaThrough) {
+      const compYears = Math.max(2, elapsedYears - totalDropouts);
+      const [b1, b2] = bendPointsFor(benchmarkYear);
+      const targetYear = applyCola ? (parseInt((colaThrough.split("-")[0] || String(benchmarkYear)), 10) || benchmarkYear) : benchmarkYear;
+
+      function computePiaForPool(poolRows) {
+        const ranked = [...poolRows].sort((a, b) => (b.indexed - a.indexed) || (b.year - a.year));
+        const top = ranked.slice(0, compYears);
+        const sum = top.reduce((acc, r) => acc + r.indexed, 0);
+        const aime = floorDollar(sum / (compYears * 12));
+        const rawPia =
+          Math.min(aime, b1) * 0.90 +
+          Math.max(0, Math.min(aime, b2) - b1) * 0.32 +
+          Math.max(0, aime - b2) * 0.15;
+        return { aime, pia: floorDime(rawPia), sum };
+      }
+
+      const initialPool = rows.filter(r => r.year < benchmarkYear);
+      const initRes = computePiaForPool(initialPool);
+      let currentBasePia = initRes.pia;
+      let currentColaPia = initRes.pia;
+      let currentAime = initRes.aime;
+      const log = [`Initial (${benchmarkYear} bend points, pre-${benchmarkYear} pool): AIME $${initRes.aime} → Base PIA $${initRes.pia.toFixed(2)}`];
+
+      const maxSimYear = Math.max(benchmarkYear, targetYear);
+      for (let y = benchmarkYear; y <= maxSimYear; y++) {
+        if (y > benchmarkYear) {
+          const poolUpToY = rows.filter(r => r.year <= y);
+          const cand = computePiaForPool(poolUpToY);
+          if (cand.pia - currentBasePia >= 1.00) {
+            currentBasePia = cand.pia;
+            currentAime = cand.aime;
+            let recompColaPia = cand.pia;
+            for (let cy = benchmarkYear + 1; cy <= y; cy++) {
+              const rate = Object.prototype.hasOwnProperty.call(COLAS, cy) ? COLAS[cy] : 0;
+              if (rate > 0) recompColaPia = floorDime(recompColaPia * (1 + rate));
+            }
+            currentColaPia = recompColaPia;
+            log.push(`${y} Recomputation (+$1.00 rule met): Base PIA → $${currentBasePia.toFixed(2)} (AIME $${currentAime})`);
+          }
+        }
+        if (applyCola && y > benchmarkYear && y <= targetYear) {
+          const rate = Object.prototype.hasOwnProperty.call(COLAS, y) ? COLAS[y] : 0;
+          if (rate > 0) {
+            currentColaPia = floorDime(currentColaPia * (1 + rate));
+            log.push(`${y} COLA (+${(rate * 100).toFixed(1)}%): PIA → $${currentColaPia.toFixed(2)}`);
+          }
+        }
+      }
+
+      return { aime: currentAime, pia: currentColaPia, basePia: currentBasePia, log };
+    }
+
     function recalc() {
-      const dobStr = document.getElementById("dobInput").value || "1984-08-16";
+      const dobStr = document.getElementById("dobInput").value || "1984-11-08";
       const onsetStr = document.getElementById("onsetInput").value || "2009-04-30";
       const compType = document.getElementById("compType").value;
       const rawCdy = parseInt(document.getElementById("cdyInput").value, 10) || 0;
@@ -621,10 +696,16 @@
         }
       }
 
+
+      let aeroResult = null;
+      if (yearPoolMode === "aero") {
+        aeroResult = calcSequentialAero(rows, compType, birthYear, onsetYear, benchmarkYear, indexYear, indexAwi, elapsedYears, totalDropouts, applyCola, colaThrough);
+        pia = aeroResult.pia;
+      }
+
       const roundedBenefit = floorDollar(pia);
       const baseMfb = calcMfb(compType, basePia, aime, benchmarkYear);
       const mfb = applyCola ? calcMfb(compType, pia, aime, benchmarkYear) : baseMfb;
-
 
       document.getElementById("dobHint").textContent = `Birth year: ${birthYear} (month ${String(birthMonth).padStart(2, "0")})`;
       document.getElementById("benchmarkHint").textContent = `Benchmark Year: ${benchmarkYear} | Index AWI Year: ${indexYear} ($${indexAwi.toLocaleString("en-US", { minimumFractionDigits: 2 })})`;
@@ -635,7 +716,6 @@
       document.getElementById("ruleTraceBox").innerHTML =
         `<strong>Computation Trace:</strong> Age-22 start <strong>${startYear}</strong> through <strong>${endYear}</strong> = <strong>${elapsedYears}</strong> elapsed yrs &minus; <strong>${totalDropouts}</strong> dropout yrs (${regDropouts} regular + ${appliedCdy} CDY) = <strong>${compYears}</strong> computation yrs (<strong>${divisorMonths}</strong> months). Top indexed sum: <strong>$${indexedSum.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>.`;
 
-      // Check lookup table coverage & warn clearly instead of silently clamping
       const warnings = [];
       if (!Object.prototype.hasOwnProperty.call(AWI, indexYear)) {
         warnings.push(`Index AWI year <strong>${indexYear}</strong> is outside embedded table (1951–2025); clamped to nearest value.`);
@@ -676,11 +756,27 @@
 
       document.getElementById("outPia").textContent = `$${pia.toFixed(2)}`;
       document.getElementById("outRoundedBenefit").textContent = `Monthly Benefit (Floored to $1.00): $${roundedBenefit.toFixed(2)} | Family Max (MFB): $${mfb.toFixed(2)}`;
-      document.getElementById("outFormulaNote").textContent =
+      
+      const targetRaw = parseFloat(document.getElementById("anypiaTargetInput").value);
+      const matchEl = document.getElementById("anypiaMatchStatus");
+      if (!Number.isNaN(targetRaw)) {
+        const diff = pia - targetRaw;
+        if (Math.abs(diff) < 0.005) {
+          matchEl.textContent = `✓ Exact match with AnyPIA ($${targetRaw.toFixed(2)})`;
+          matchEl.style.color = "#047857";
+        } else {
+          const sign = diff > 0 ? "+" : "";
+          matchEl.textContent = `Diff vs. AnyPIA ($${targetRaw.toFixed(2)}): ${sign}$${diff.toFixed(2)}`;
+          matchEl.style.color = "#b45309";
+        }
+      } else {
+        matchEl.textContent = "";
+      }
+
+      if (aeroResult) { document.getElementById("outFormulaNote").textContent = aeroResult.log.join(" | "); } else document.getElementById("outFormulaNote").textContent =
         `${benchmarkYear} Bend Points ($${b1.toLocaleString()} / $${b2.toLocaleString()}): Unrounded $${rawPia.toFixed(4)} → Base PIA $${basePia.toFixed(2)}` +
         (appliedColaNotes.length ? ` → COLAs (${appliedColaNotes.join(", ")}) → PIA $${pia.toFixed(2)}` : " (no post-benchmark COLAs applied)");
 
-      // Render/update earnings table in place so active inputs never lose focus or cursor position
       const tbody = document.getElementById("earningsTableBody");
       const activeEl = document.activeElement;
       const activeYear = activeEl && activeEl.dataset ? activeEl.dataset.earningYear : null;
@@ -781,7 +877,6 @@
         });
       }
 
-      // Compute DLI windows
       const qEarned = {};
       let totalQcs = 0;
       rows.forEach(r => {
@@ -881,11 +976,11 @@
     }
 
     document.getElementById("btnAddYear").addEventListener("click", addOrUpdateYear);
+    document.getElementById("btnPresetFull").addEventListener("click", applyPresetFull);
     document.getElementById("btnPreset978").addEventListener("click", applyPreset978);
-    document.getElementById("btnPresetSample").addEventListener("click", applyPreset2003To2008);
     document.getElementById("btnClearYears").addEventListener("click", clearAllYears);
 
-    ["dobInput", "onsetInput", "compType", "cdyInput", "capMode", "blindMode", "yearPoolMode", "chkCola", "colaThroughMonth"].forEach(id => {
+    ["dobInput", "onsetInput", "compType", "cdyInput", "capMode", "blindMode", "yearPoolMode", "chkCola", "colaThroughMonth", "anypiaTargetInput"].forEach(id => {
       document.getElementById(id).addEventListener("input", recalc);
       document.getElementById(id).addEventListener("change", recalc);
     });
