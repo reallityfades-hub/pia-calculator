@@ -393,7 +393,7 @@
       1995: [426, 2567], 1996: [437, 2635], 1997: [455, 2741], 1998: [477, 2875],
       1999: [505, 3043], 2000: [531, 3202], 2001: [561, 3381], 2002: [592, 3567],
       2003: [606, 3653], 2004: [612, 3689], 2005: [627, 3779], 2006: [656, 3955],
-      2007: [680, 4100], 2008: [711, 4288], 2009: [748, 4510], 2010: [761, 4586],
+      2007: [680, 4100], 2008: [711, 4288], 2009: [744, 4483], 2010: [761, 4586],
       2011: [749, 4517], 2012: [767, 4624], 2013: [791, 4768], 2014: [816, 4917],
       2015: [826, 4980], 2016: [856, 5157], 2017: [885, 5336], 2018: [895, 5397],
       2019: [926, 5583], 2020: [960, 5785], 2021: [996, 6002], 2022: [1024, 6172],
@@ -715,12 +715,32 @@
       const divisorMonths = computationYears * 12;
       const exactMonthlyAvg = divisorMonths > 0 ? sumSelectedIndexed / divisorMonths : 0;
       const aime = Math.floor(exactMonthlyAvg + 1e-9);
+      const COLA_RATES = {
+        2010: 0.000, 2011: 0.000, 2012: 0.036, 2013: 0.017, 2014: 0.015,
+        2015: 0.017, 2016: 0.000, 2017: 0.003, 2018: 0.020, 2019: 0.028,
+        2020: 0.016, 2021: 0.013, 2022: 0.059, 2023: 0.087, 2024: 0.032,
+        2025: 0.025, 2026: 0.028
+      };
+
       const [b1, b2] = getBendPoints(benchmarkYear);
       const rawPia =
         Math.min(aime, b1) * 0.90 +
         Math.max(0, Math.min(aime, b2) - b1) * 0.32 +
         Math.max(0, aime - b2) * 0.15;
-      const pia = floorToDime(rawPia);
+      let pia = floorToDime(rawPia);
+
+      const refYearForCola = parseInt((refStr.split("-")[0] || String(benchmarkYear)), 10) || benchmarkYear;
+      const colaYearsApplied = [];
+      if (refYearForCola > benchmarkYear) {
+        for (let cy = benchmarkYear + 1; cy <= refYearForCola; cy++) {
+          const rate = Object.prototype.hasOwnProperty.call(COLA_RATES, cy) ? COLA_RATES[cy] : 0;
+          if (rate > 0) {
+            pia = floorToDime(pia * (1 + rate));
+            colaYearsApplied.push(`${cy}: +${(rate * 100).toFixed(1)}%`);
+          }
+        }
+      }
+      const roundedMonthlyBenefit = Math.floor(pia + 1e-9);
 
       const idxYear = benchmarkYear - 2;
       document.getElementById("dobSummaryHint").textContent =
@@ -742,9 +762,12 @@
       document.getElementById("outDivisorMonths").textContent = `${divisorMonths} divisor months`;
       document.getElementById("outAime").textContent = `$${aime.toLocaleString()}`;
       document.getElementById("outRawAimeSub").textContent = `Exact: $${exactMonthlyAvg.toFixed(2)}/mo`;
-      document.getElementById("outPia").textContent = `$${pia.toFixed(2)}`;
+      const colaSuffix = colaYearsApplied.length
+        ? ` | COLAs through ${refYearForCola}: ${colaYearsApplied.join(", ")}`
+        : "";
+      document.getElementById("outPia").textContent = `$${pia.toFixed(2)} (Benefit: $${roundedMonthlyBenefit.toFixed(2)})`;
       document.getElementById("outPiaFormula").textContent =
-        `Benchmark ${benchmarkYear} bend points: $${b1.toLocaleString()} & $${b2.toLocaleString()} (90% / 32% / 15%, rounded down to $0.10)`;
+        `Benchmark ${benchmarkYear} bend points: $${b1.toLocaleString()} & $${b2.toLocaleString()} (90% / 32% / 15%, PIA to $0.10, benefit rounded down to $1.00)${colaSuffix}`;
 
       const tbody = document.getElementById("workHistoryBody");
       tbody.innerHTML = "";
