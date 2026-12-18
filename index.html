@@ -1,21 +1,219 @@
-        if (inp) {
-          inp.addEventListener("keydown", (e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              addWorkYear();
-            }
-          });
-        }
+<section id="anypia-calculator" style="max-width: 960px; margin: 1.5rem auto; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #0f172a;">
+  <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem; margin-bottom: 1rem;">
+    <h2 style="margin: 0 0 0.75rem; font-size: 1.15rem; color: #1e3a8a;">AnyPIA-Style AIME, PIA &amp; Benefit Calculator</h2>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.9rem; margin-bottom: 1rem;">
+      <div>
+        <label for="apDob" style="display:block; font-size:0.84rem; font-weight:700; margin-bottom:0.25rem;">Date of Birth</label>
+        <input type="date" id="apDob" value="1984-08-16" style="width:100%; padding:0.5rem; border:1px solid #cbd5e1; border-radius:6px;" />
+      </div>
+      <div>
+        <label for="apOnset" style="display:block; font-size:0.84rem; font-weight:700; margin-bottom:0.25rem;">Disability Onset / Benchmark Date</label>
+        <input type="date" id="apOnset" value="2009-04-30" style="width:100%; padding:0.5rem; border:1px solid #cbd5e1; border-radius:6px;" />
+      </div>
+      <div>
+        <label for="apCompType" style="display:block; font-size:0.84rem; font-weight:700; margin-bottom:0.25rem;">Computation Type</label>
+        <select id="apCompType" style="width:100%; padding:0.5rem; border:1px solid #cbd5e1; border-radius:6px;">
+          <option value="ssdi" selected>SSDI Disability (1-for-5 Dropout, Max 5)</option>
+          <option value="retirement">Retirement (Up to 5 Dropouts)</option>
+          <option value="survivor">Survivor (Up to 5 Dropouts)</option>
+        </select>
+      </div>
+      <div>
+        <label for="apCdy" style="display:block; font-size:0.84rem; font-weight:700; margin-bottom:0.25rem;">Child-Care Dropout Years (0–3)</label>
+        <input type="number" id="apCdy" value="0" min="0" max="3" step="1" style="width:100%; padding:0.5rem; border:1px solid #cbd5e1; border-radius:6px;" />
+      </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.75rem; margin-bottom: 1rem;">
+      <div>
+        <label for="apAddYear" style="display:block; font-size:0.84rem; font-weight:700; margin-bottom:0.25rem;">Year</label>
+        <input type="number" id="apAddYear" value="2006" min="1951" max="2045" style="width:100%; padding:0.5rem; border:1px solid #cbd5e1; border-radius:6px;" />
+      </div>
+      <div>
+        <label for="apAddAmt" style="display:block; font-size:0.84rem; font-weight:700; margin-bottom:0.25rem;">Covered Earnings ($)</label>
+        <input type="number" id="apAddAmt" value="11736" min="0" step="0.01" style="width:100%; padding:0.5rem; border:1px solid #cbd5e1; border-radius:6px;" />
+      </div>
+      <div style="display:flex; align-items:flex-end; gap:0.5rem;">
+        <button type="button" id="apBtnAdd" style="padding:0.52rem 0.9rem; background:#1e3a8a; color:#fff; border:none; border-radius:6px; font-weight:600; cursor:pointer;">+ Add / Update</button>
+        <button type="button" id="apBtnPreset978" style="padding:0.52rem 0.9rem; background:#e2e8f0; color:#0f172a; border:none; border-radius:6px; font-weight:600; cursor:pointer;">Load $978 AIME Preset</button>
+      </div>
+    </div>
+
+    <div style="overflow-x:auto; border:1px solid #e2e8f0; border-radius:8px; margin-bottom:1rem;">
+      <table style="width:100%; border-collapse:collapse; font-size:0.88rem;">
+        <thead>
+          <tr style="background:#f1f5f9;">
+            <th style="padding:0.55rem; text-align:left; border-bottom:1px solid #cbd5e1;">Year</th>
+            <th style="padding:0.55rem; text-align:left; border-bottom:1px solid #cbd5e1;">Earnings ($)</th>
+            <th style="padding:0.55rem; text-align:right; border-bottom:1px solid #cbd5e1;">AWI Factor</th>
+            <th style="padding:0.55rem; text-align:right; border-bottom:1px solid #cbd5e1;">Indexed ($)</th>
+            <th style="padding:0.55rem; text-align:left; border-bottom:1px solid #cbd5e1;">Status</th>
+          </tr>
+        </thead>
+        <tbody id="apTableBody"></tbody>
+      </table>
+    </div>
+
+    <div style="background:#ecfdf5; border:1px solid #a7f3d0; border-radius:8px; padding:1rem; text-align:center;">
+      <div style="font-size:0.85rem; font-weight:700; color:#047857;">
+        AIME: <span id="apOutAime">$0</span> | Computation Years: <span id="apOutCompYears">3</span> (<span id="apOutMonths">36</span> mos)
+      </div>
+      <div style="font-size:1.75rem; font-weight:800; color:#047857; margin:0.2rem 0;" id="apOutPia">$0.00</div>
+      <div style="font-size:0.9rem; font-weight:700; color:#065f46;" id="apOutBenefit">Rounded Monthly Benefit: $0.00</div>
+      <div style="font-size:0.8rem; color:#065f46; margin-top:0.25rem;" id="apOutDetail"></div>
+      <label style="display:inline-flex; align-items:center; gap:0.35rem; margin-top:0.6rem; font-size:0.84rem; color:#065f46; cursor:pointer;">
+        <input type="checkbox" id="apApplyCola" />
+        Apply Post-Benchmark COLAs Through:
+        <input type="month" id="apColaThrough" value="2026-12" style="padding:0.2rem 0.4rem; border:1px solid #cbd5e1; border-radius:4px;" />
+      </label>
+    </div>
+  </div>
+</section>
+
+<script>
+(function() {
+  const AWI = {
+    2003:34064.95, 2004:35648.55, 2005:36952.94, 2006:38651.41, 2007:40405.48,
+    2008:41334.97, 2009:40711.61, 2010:41673.83, 2011:42979.61, 2012:44321.67,
+    2013:44888.16, 2014:46481.52, 2015:48098.63, 2016:48642.15, 2017:50321.89,
+    2018:52145.80, 2019:54099.99, 2020:55628.60, 2021:60575.07, 2022:63795.13,
+    2023:66621.80, 2024:69846.57, 2025:72800.33
+  };
+  const BEND = {
+    2006:[656,3955], 2007:[680,4100], 2008:[711,4288], 2009:[744,4483], 2010:[761,4586],
+    2011:[749,4517], 2012:[767,4624], 2013:[791,4768], 2014:[816,4917], 2015:[826,4980],
+    2016:[856,5157], 2017:[885,5336], 2018:[895,5397], 2019:[926,5583], 2020:[960,5785],
+    2021:[996,6002], 2022:[1024,6172], 2023:[1115,6721], 2024:[1174,7078], 2025:[1226,7391],
+    2026:[1286,7749], 2027:[1340,8077]
+  };
+  const COLAS = {
+    2010:0.000, 2011:0.000, 2012:0.036, 2013:0.017, 2014:0.015, 2015:0.017,
+    2016:0.000, 2017:0.003, 2018:0.020, 2019:0.028, 2020:0.016, 2021:0.013,
+    2022:0.059, 2023:0.087, 2024:0.032, 2025:0.025, 2026:0.028, 2027:0.036
+  };
+
+  let items = [
+    { year: 2006, amt: 11226.53 },
+    { year: 2007, amt: 11736.00 },
+    { year: 2008, amt: 12245.47 }
+  ];
+
+  const floorDime = v => Math.floor((v + 1e-9) * 10) / 10;
+  const floorDollar = v => Math.floor(v + 1e-9);
+  const getAwi = y => AWI[y] || (y < 2003 ? AWI[2003] : AWI[2025]);
+  const getBend = y => BEND[y] || (y < 2006 ? BEND[2006] : BEND[2027]);
+
+  function render() {
+    const dob = document.getElementById("apDob").value || "1984-08-16";
+    const onset = document.getElementById("apOnset").value || "2009-04-30";
+    const type = document.getElementById("apCompType").value;
+    const rawCdy = parseInt(document.getElementById("apCdy").value, 10) || 0;
+    const applyCola = document.getElementById("apApplyCola").checked;
+    const colaMonth = document.getElementById("apColaThrough").value || "2026-12";
+
+    const birthYear = parseInt(dob.split("-")[0], 10) || 1984;
+    const onsetYear = parseInt(onset.split("-")[0], 10) || 2009;
+    const benchYear = type === "retirement" ? birthYear + 62 : onsetYear;
+    const indexYear = benchYear - 2;
+    const indexAwi = getAwi(indexYear);
+
+    const startY = Math.max(1951, birthYear + 22);
+    const endY = benchYear - 1;
+    const elapsed = Math.max(2, endY >= startY ? (endY - startY + 1) : 2);
+    const regDrop = type === "ssdi" ? Math.min(5, Math.floor(elapsed / 5)) : Math.min(5, Math.max(0, elapsed - 2));
+    const maxCdy = Math.max(0, Math.min(3 - regDrop, (elapsed - regDrop) - 2));
+    const cdy = Math.max(0, Math.min(rawCdy, maxCdy));
+    const compYears = Math.max(2, elapsed - regDrop - cdy);
+
+    const map = {};
+    items.forEach(x => { map[x.year] = Math.max(0, Number(x.amt) || 0); });
+
+    const years = Array.from(new Set([...items.map(x => x.year), ...Array.from({length: Math.max(0, endY - startY + 1)}, (_, i) => startY + i)])).sort((a, b) => a - b);
+    const rows = years.map((y, idx) => {
+      const amt = map[y] || 0;
+      const factor = y < indexYear ? (indexAwi / getAwi(y)) : 1.0;
+      return { idx, year: y, amt, factor, indexed: amt * factor, eligible: y < benchYear, included: false };
+    });
+
+    const ranked = rows.filter(r => r.eligible).sort((a, b) => (b.indexed - a.indexed) || (b.year - a.year));
+    const incSet = new Set(ranked.slice(0, compYears).map(r => r.idx));
+    let sum = 0;
+    rows.forEach(r => { r.included = incSet.has(r.idx); if (r.included) sum += r.indexed; });
+
+    const aime = floorDollar(sum / (compYears * 12));
+    const [b1, b2] = getBend(benchYear);
+    const rawPia = Math.min(aime, b1) * 0.90 + Math.max(0, Math.min(aime, b2) - b1) * 0.32 + Math.max(0, aime - b2) * 0.15;
+    let pia = floorDime(rawPia);
+    const basePia = pia;
+    if (applyCola) {
+      const targetY = parseInt(colaMonth.split("-")[0], 10) || benchYear;
+      for (let cy = benchYear + 1; cy <= targetY; cy++) {
+        if (COLAS[cy]) pia = floorDime(pia * (1 + COLAS[cy]));
+      }
+    }
+    const benefit = floorDollar(pia);
+
+    document.getElementById("apOutAime").textContent = `$${aime.toLocaleString()}`;
+    document.getElementById("apOutCompYears").textContent = String(compYears);
+    document.getElementById("apOutMonths").textContent = String(compYears * 12);
+    document.getElementById("apOutPia").textContent = `$${pia.toFixed(2)}`;
+    document.getElementById("apOutBenefit").textContent = `Rounded Monthly Benefit: $${benefit.toFixed(2)}`;
+    document.getElementById("apOutDetail").textContent = `Benchmark ${benchYear} ($${b1.toLocaleString()} / $${b2.toLocaleString()}) | Base PIA: $${basePia.toFixed(2)} | Indexed Sum: $${sum.toFixed(2)}`;
+
+    const tbody = document.getElementById("apTableBody");
+    tbody.innerHTML = "";
+    rows.forEach(r => {
+      const tr = document.createElement("tr");
+      const status = !r.eligible ? "Post-Benchmark" : (r.included ? "Included" : "Dropped");
+      tr.innerHTML = `<td style="padding:0.45rem 0.55rem; border-bottom:1px solid #e2e8f0;"><strong>${r.year}</strong></td>
+        <td style="padding:0.45rem 0.55rem; border-bottom:1px solid #e2e8f0;"></td>
+        <td style="padding:0.45rem 0.55rem; border-bottom:1px solid #e2e8f0; text-align:right;">${r.factor.toFixed(4)}</td>
+        <td style="padding:0.45rem 0.55rem; border-bottom:1px solid #e2e8f0; text-align:right;">$${r.indexed.toFixed(2)}</td>
+        <td style="padding:0.45rem 0.55rem; border-bottom:1px solid #e2e8f0;">${status}</td>`;
+      const inp = document.createElement("input");
+      inp.type = "number";
+      inp.min = "0";
+      inp.step = "0.01";
+      inp.value = String(r.amt);
+      inp.style.cssText = "width:115px; padding:0.3rem 0.45rem; border:1px solid #cbd5e1; border-radius:4px;";
+      inp.addEventListener("input", () => {
+        const v = Math.max(0, parseFloat(inp.value) || 0);
+        const f = items.find(x => x.year === r.year);
+        if (f) f.amt = v; else { items.push({ year: r.year, amt: v }); items.sort((a,b) => a.year - b.year); }
+        render();
       });
+      tr.children[1].appendChild(inp);
+      tbody.appendChild(tr);
+    });
+  }
 
-      recalculateAll();
+  document.getElementById("apBtnAdd").addEventListener("click", () => {
+    const y = parseInt(document.getElementById("apAddYear").value, 10);
+    const amt = parseFloat(document.getElementById("apAddAmt").value);
+    if (!Number.isNaN(y) && !Number.isNaN(amt) && amt >= 0) {
+      const idx = items.findIndex(x => x.year === y);
+      if (idx >= 0) items[idx].amt = amt; else { items.push({ year: y, amt }); items.sort((a,b) => a.year - b.year); }
+      document.getElementById("apAddYear").value = String(y + 1);
+      render();
     }
+  });
 
-    if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", initCalculator);
-    } else {
-      initCalculator();
-    }
-  </script>
-</body>
-</html>
+  document.getElementById("apBtnPreset978").addEventListener("click", () => {
+    document.getElementById("apDob").value = "1984-08-16";
+    document.getElementById("apOnset").value = "2009-04-30";
+    document.getElementById("apCompType").value = "ssdi";
+    document.getElementById("apCdy").value = "0";
+    document.getElementById("apApplyCola").checked = false;
+    items = [{ year: 2006, amt: 11226.53 }, { year: 2007, amt: 11736.00 }, { year: 2008, amt: 12245.47 }];
+    render();
+  });
+
+  ["apDob", "apOnset", "apCompType", "apCdy", "apApplyCola", "apColaThrough"].forEach(id => {
+    document.getElementById(id).addEventListener("input", render);
+    document.getElementById(id).addEventListener("change", render);
+  });
+
+  render();
+})();
+</script>
